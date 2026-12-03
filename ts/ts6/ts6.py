@@ -93,39 +93,28 @@ fs_ppg = 400 # Hz
 # # Cargar el archivo CSV como un array de NumPy
 ppg = np.genfromtxt('PPG.csv', delimiter=',', skip_header=1)  # Omitir la cabecera si existe
 
+#%% [markdown]
+"""
+### Seleccion del numero de ventanas
 
+El numero de ventanas es una relacion de compromiso entre resolucion espectral y varianza. Por ese motivo primero tomo numeros de ventanas incremetales para decidir el numero que resulte mas conveniente
 
+"""
 
 # %% 
-N
 xx = ppg
 
 ks  = 2**(np.arange(6) + 1)
 maxLen  = (len(xx) // np.min(ks)) // 2 + 1        # longest FF/PXX
-thresh = 0.98
 
 FF  = np.full((len(ks), maxLen), np.nan)
 PXX = np.full((len(ks), maxLen), np.nan)
-
-#FFlow = np.full(len(ks), 0)
-FFHigh = np.full(len(ks), 0)
-
 
 for i, k in enumerate(ks):
   nps = len(xx) // k
   FF[i, :(nps//2)+1], PXX[i, :(nps//2)+1] = sig.welch(xx, fs_ppg, nperseg=nps, noverlap=nps//2)
 
-PXXthresh = np.sum(PXX, 1) * thresh
-
-for i, k in enumerate(ks):
-  acc = 0
-  for h in range(len(PXX[i, :][~np.isnan(PXX[i, :])])):
-    acc += PXX[i, h]
-    if (acc > PXXthresh[i]):
-      FFHigh[i] = FF[i, h]
-      break
-
-
+# %% 
 fig = plt.figure(figsize=(10, 8))
 
 ax = fig.add_subplot(1, 1, 1)
@@ -136,12 +125,190 @@ colors = [prop_colors[i % len(prop_colors)] for i in range(len(ks))]
 for i, k in enumerate(ks):
   ax.plot(FF[i,:], abs(PXX[i,:]), '-', lw=0.7, alpha=0.4, label=f'{k} ventanas', color=colors[i])
 
-  ax.add_patch(ptch.Rectangle((0, 0), FFHigh[i], 1000,
-               facecolor=colors[i], alpha=0.05, hatch='x',
-               edgecolor=colors[i], lw=1.5))
+plt.yscale('log')
 
 plt.tight_layout()
 plt.legend()
+plt.show()
+
+
+#%% [markdown]
+"""
+
+Determino que 16 es un numero adecuado de ventanas, repito con ese unico valor de ventanas y represento de forma no logaritmica para poder ver mas facilmente el area de la señal
+Para buscar el ancho de banda planteo el 98% de la potencia como theshold
+
+"""
+
+# %% 
+
+ks  = 16
+maxLen  = len(xx) // 2 + 1        # longest FF/PXX
+thresh = 0.98
+
+nps = len(xx) // ks
+FF, PXX = sig.welch(xx, fs_ppg, nperseg=nps, noverlap=nps//2)
+
+acc = np.cumsum(PXX)
+i = np.argmax(acc >= thresh * acc[-1])
+
+# %% 
+fig2 = plt.figure(figsize=(10, 8))
+
+ax2 = fig2.add_subplot(1, 1, 1)
+
+ax2.plot(FF, abs(PXX), '-', lw=1, alpha=0.4)
+ax2.axvline(FF[i], color='black', ls='--', lw=1, label=f'{thresh*100:.0f}% de la potencia: {FF[i]:.2f} Hz')
+
+plt.tight_layout()
+ax2.legend()
+plt.show()
+
+
+#%% [markdown]
+"""
+### Seleccion del numero de ventanas
+
+El numero de ventanas es una relacion de compromiso entre resolucion espectral y varianza. Por ese motivo primero tomo numeros de ventanas incremetales para decidir el numero que resulte mas conveniente
+
+"""
+
+#%%
+
+##################
+# Lectura de ECG #
+##################
+
+fs_ecg = 1000 # Hz
+ecg_one_lead = np.load('ecg_sin_ruido.npy')
+
+# %% 
+xx = ecg_one_lead
+
+ks  = 2**(np.arange(6) + 1)
+maxLen  = (len(xx) // np.min(ks)) // 2 + 1        # longest FF/PXX
+
+FF  = np.full((len(ks), maxLen), np.nan)
+PXX = np.full((len(ks), maxLen), np.nan)
+
+for i, k in enumerate(ks):
+  nps = len(xx) // k
+  FF[i, :(nps//2)+1], PXX[i, :(nps//2)+1] = sig.welch(xx, fs_ppg, nperseg=nps, noverlap=nps//2)
+
+# %% 
+fig = plt.figure(figsize=(10, 8))
+
+ax = fig.add_subplot(1, 1, 1)
+
+prop_colors = plt.rcParams['axes.prop_cycle'].by_key()['color']
+colors = [prop_colors[i % len(prop_colors)] for i in range(len(ks))]
+
+for i, k in enumerate(ks):
+  ax.plot(FF[i,:], abs(PXX[i,:]), '-', lw=0.7, alpha=0.4, label=f'{k} ventanas', color=colors[i])
+
+plt.yscale('log')
+
+plt.tight_layout()
+plt.legend()
+plt.show()
+
+#%%
+
+ks  = 8
+maxLen  = len(xx) // 2 + 1        # longest FF/PXX
+thresh = 0.98
+
+nps = len(xx) // ks
+FF, PXX = sig.welch(xx, fs_ppg, nperseg=nps, noverlap=nps//2)
+
+acc = np.cumsum(PXX)
+i = np.argmax(acc >= thresh * acc[-1])
+
+#%%
+fig2 = plt.figure(figsize=(10, 8))
+
+ax2 = fig2.add_subplot(1, 1, 1)
+
+ax2.plot(FF, abs(PXX), '-', lw=1, alpha=0.4)
+ax2.axvline(FF[i], color='black', ls='--', lw=1, label=f'{thresh*100:.0f}% de la potencia: {FF[i]:.2f} Hz')
+
+plt.tight_layout()
+ax2.legend()
+plt.show()
+
+
+
+#%% [markdown]
+"""
+### Seleccion del numero de ventanas
+
+El numero de ventanas es una relacion de compromiso entre resolucion espectral y varianza. Por ese motivo primero tomo numeros de ventanas incremetales para decidir el numero que resulte mas conveniente
+
+"""
+#%%
+
+####################
+# Lectura de audio #
+####################
+
+# Cargar el archivo CSV como un array de NumPy
+fs_audio, wav_data = sio.wavfile.read('la cucaracha.wav')
+
+# %% 
+xx = wav_data
+
+ks  = 2**(np.arange(6) + 1)
+maxLen  = (len(xx) // np.min(ks)) // 2 + 1        # longest FF/PXX
+
+FF  = np.full((len(ks), maxLen), np.nan)
+PXX = np.full((len(ks), maxLen), np.nan)
+
+for i, k in enumerate(ks):
+  nps = len(xx) // k
+  FF[i, :(nps//2)+1], PXX[i, :(nps//2)+1] = sig.welch(xx, fs_ppg, nperseg=nps, noverlap=nps//2)
+
+# %% 
+fig = plt.figure(figsize=(10, 8))
+
+ax = fig.add_subplot(1, 1, 1)
+
+prop_colors = plt.rcParams['axes.prop_cycle'].by_key()['color']
+colors = [prop_colors[i % len(prop_colors)] for i in range(len(ks))]
+
+for i, k in enumerate(ks):
+  ax.plot(FF[i,:], abs(PXX[i,:]), '-', lw=0.7, alpha=0.4, label=f'{k} ventanas', color=colors[i])
+
+plt.yscale('log')
+
+plt.tight_layout()
+plt.legend()
+plt.show()
+
+#%%
+
+ks  = 8
+maxLen  = len(xx) // 2 + 1        # longest FF/PXX
+threshL = 0.99
+threshH = 0.99
+
+nps = len(xx) // ks
+FF, PXX = sig.welch(xx, fs_ppg, nperseg=nps, noverlap=nps//2)
+
+acc = np.cumsum(PXX)
+iH = np.argmax(acc >= threshH * acc[-1])
+iL = np.argmin(acc <= (1-threshL) * acc[-1])
+
+#%%
+fig2 = plt.figure(figsize=(10, 8))
+
+ax2 = fig2.add_subplot(1, 1, 1)
+
+ax2.plot(FF, abs(PXX), '-', lw=1, alpha=0.4)
+ax2.axvline(FF[iH], color='black', ls='--', lw=1, label=f'{thresh*100:.0f}% de la potencia: de {FF[iL]:.2f} Hz a {FF[iH]:.2f} Hz')
+ax2.axvline(FF[iL], color='black', ls='--', lw=1)
+
+plt.tight_layout()
+ax2.legend()
 plt.show()
 
 # %%
