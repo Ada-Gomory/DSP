@@ -86,10 +86,6 @@ Tomo la lectura de pdstestbench
 
 fs_ppg = 400 # Hz
 
-##################
-## PPG con ruido
-##################
-
 # # Cargar el archivo CSV como un array de NumPy
 ppg = np.genfromtxt('PPG.csv', delimiter=',', skip_header=1)  # Omitir la cabecera si existe
 
@@ -144,7 +140,7 @@ Para buscar el ancho de banda planteo el 98% de la potencia como theshold
 
 ks  = 16
 maxLen  = len(xx) // 2 + 1        # longest FF/PXX
-thresh = 0.98
+thresh = 0.99
 
 nps = len(xx) // ks
 FF, PXX = sig.welch(xx, fs_ppg, nperseg=nps, noverlap=nps//2)
@@ -193,7 +189,7 @@ PXX = np.full((len(ks), maxLen), np.nan)
 
 for i, k in enumerate(ks):
   nps = len(xx) // k
-  FF[i, :(nps//2)+1], PXX[i, :(nps//2)+1] = sig.welch(xx, fs_ppg, nperseg=nps, noverlap=nps//2)
+  FF[i, :(nps//2)+1], PXX[i, :(nps//2)+1] = sig.welch(xx, fs_ecg, nperseg=nps, noverlap=nps//2)
 
 # %% 
 fig = plt.figure(figsize=(10, 8))
@@ -216,10 +212,10 @@ plt.show()
 
 ks  = 8
 maxLen  = len(xx) // 2 + 1        # longest FF/PXX
-thresh = 0.98
+thresh = 0.99
 
 nps = len(xx) // ks
-FF, PXX = sig.welch(xx, fs_ppg, nperseg=nps, noverlap=nps//2)
+FF, PXX = sig.welch(xx, fs_ecg, nperseg=nps, noverlap=nps//2)
 
 acc = np.cumsum(PXX)
 i = np.argmax(acc >= thresh * acc[-1])
@@ -265,7 +261,7 @@ PXX = np.full((len(ks), maxLen), np.nan)
 
 for i, k in enumerate(ks):
   nps = len(xx) // k
-  FF[i, :(nps//2)+1], PXX[i, :(nps//2)+1] = sig.welch(xx, fs_ppg, nperseg=nps, noverlap=nps//2)
+  FF[i, :(nps//2)+1], PXX[i, :(nps//2)+1] = sig.welch(xx, fs_audio, nperseg=nps, noverlap=nps//2)
 
 # %% 
 fig = plt.figure(figsize=(10, 8))
@@ -288,11 +284,11 @@ plt.show()
 
 ks  = 8
 maxLen  = len(xx) // 2 + 1        # longest FF/PXX
-threshL = 0.99
-threshH = 0.99
+threshL = 0.995
+threshH = 0.995
 
 nps = len(xx) // ks
-FF, PXX = sig.welch(xx, fs_ppg, nperseg=nps, noverlap=nps//2)
+FF, PXX = sig.welch(xx, fs_audio, nperseg=nps, noverlap=nps//2)
 
 acc = np.cumsum(PXX)
 iH = np.argmax(acc >= threshH * acc[-1])

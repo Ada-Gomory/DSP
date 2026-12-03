@@ -347,7 +347,7 @@ FIR
 firs = {}
 windows=['boxcar', 'hamming']
 
-taps = 1500
+taps = 2500
 
 delta_w = 0.5
 freq_win = [0., ws[0]+delta_w, wp[0], wp[1], wp[1]+1, fs_ecg/2]
