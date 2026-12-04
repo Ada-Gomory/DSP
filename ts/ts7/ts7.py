@@ -87,8 +87,6 @@ def dB (x):
 ## Definiciones
 
 funciones que voy a usar mas adelante para graficar las transferencias, (Modulo y fase, retardo, polos y ceros) de forma interactiva
-
-
 """
 
 # %%
@@ -600,38 +598,67 @@ plotFilt(FF=np.array(ffb+ffh), XX=np.array(xxb+xxh), delay=np.array(db+dh), z=to
 
 #%% [markdown]
 """
-Filtering
+de estas transferencias tomamos un valor de taps y ajustes para usar para los firs por metodo de ventana, 4501 taps para ambas, si bien no pasan la plantilla, se acomodan lo suficiente.
+
+Repito un proceso iterativo similar para el metodo de minimos cuadrados
+
 """
 
 #%%
 
-firs = {}
-firlabels=['boxcar', 'hamming']
+firsls = {}
 
-taps = 5001
+taps = np.arange(501, 5001, 1000)
 
-freq_win   = [0., ws[0], wp[0], wp[1],   ws[1], fs_ecg/2]
-gain_winls = [ 0,     0,     1,     1,       0,        0]
-gain_winr  = [ 0,            1,              0,         ]
+bands   = [ 0, ws[0], ws[0], wp[0], wp[0], wp[1], wp[1], ws[1], ws[1], fs_ecg/2]
+gains =   [ 0,     0,     1,     1,     1,     1,     0,     0,     0,        0]
+weights = [      100,          0.1,            1,          0.1,             100]
 
-firs2 = {}
+labelsls = [f'{t}taps' for t in taps]
 
-firs2['least-squares'] = sig.firls(taps, freq_win, gain_winls, fs=fs_ecg)
-firs2['remez'] = sig.remez(taps, freq_win, gain_winr, fs=fs_ecg)
-  
-fff, xxf, df, zf, pf = plotFIR(firs=firs2, labels=('least-squares','remez'),
+for i, tap in enumerate(taps):
+  firsls[tap] = sig.firls(tap, bands, gains, weight=weights, fs=fs_ecg)
+
+fff, xxf, df, zf, pf = plotFIR(firs=firsls, labels=taps,
                               fs=fs_ecg, worN=2**18)
 
+#%% [markdown]
+"""
+Finalmente, ensamblo todos los filtros diseñados
+
+"""
+
+#%%
 plotFilt(FF=np.array(fff), XX=np.array(xxf), delay=np.array(df), z=toMatrix(zf), p=toMatrix(pf), 
-        labels=('least-squares','remez'),
+        labels=labelsls,
         limits=[0.05, 80, -50, 10],
         plant=[wp, ws, gpass, gstop],
         colors=colors)
 
 
+#%%
+
+firsdef = {}
+
+labelsfirs=['boxcar-4501-taps','hamming-4501-taps','least-squares']
+firsdef['boxcar-4501-taps']   = firsb [4501]
+firsdef['hamming-4501-taps']  = firsh [4501]
+firsdef['least-squares']      = firsls[2501]
+
+fffdef, xxfdef, dfdef, zfdef, pfdef = plotFIR(firs=firsdef, labels=labelsfirs,
+                              fs=fs_ecg, worN=2**18)
+
+#%%
+plotFilt(FF=np.array(ffs+fffdef), XX=np.array(xxs+xxfdef), delay=np.array(ds+dfdef), z=toMatrix(zs+zfdef), p=toMatrix(ps+pfdef), 
+        labels=(filters+labelsfirs),
+        limits=[0.05, 80, -50, 10],
+        plant=[wp, ws, gpass, gstop],
+        colors=colors[1:])
+
+
 #%% [markdown]
 """
-Filtering
+
 """
 
 #%% [markdown]
