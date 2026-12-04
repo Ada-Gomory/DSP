@@ -1,10 +1,59 @@
 # %% [markdown]
 """
+Usando el archivo ecg.mat que contiene un registro electrocardiográfico (ECG) registrado durante una prueba de esfuerzo, junto con una serie de variables descriptas a continuación. Diseñe y aplique los filtros digitales necesarios para mitigar las siguientes fuentes de contaminación:
+
+- Ruido causado por el movimiento de los electrodos (Alta frecuencia).
+- Ruido muscular (Alta frecuencia).
+- Movimiento de la línea de base del ECG, inducido en parte por la respiración (Baja frecuencia).
+
+**Ayuda:** Los detalles de cómo acceder a ecg.mat los pueden encontrar en lectura_sigs.py
+
+Archivo *ECG.mat*
+
+(variables)
+
+- **ecg_lead**: Registro de ECG muestreado a $f_s = 1$ KHz durante una prueba de esfuerzo
+- **qrs_pattern1**: Complejo de ondas QRS normal
+- **heartbeat_pattern1**: Latido normal
+- **heartbeat_pattern2**: Latido de origen ventricular
+- **qrs_detections**: vector con las localizaciones (en # de muestras) donde ocurren los latidos
+
+**Se pide:**
+
+**a)** Establezca una plantilla de diseño para los filtros digitales que necesitará para que la señal de ECG se asemeje a los latidos promedio en cuanto a suavidad de los trazos y nivel isoeléctrico nulo.
+**Ayuda:** Utilice los resultados del ancho de banda estimado del ECG **en la Tarea Semanal** anterior. Tome como referencia las siguientes morfologías promedio para evaluar cualitativamente la efectividad de los filtros diseñados.
+
+By Created by Agateller (Anthony Atkielski), converted to svg by atom. - SinusRhythmLabels.png, Public Domain, Link
+
+```python
+atenuacion = 40 # dB
+
+ws1 = ?? # Hz
+wp1 = ?? # Hz
+wp2 = ?? # Hz
+ws2 = ?? # Hz
+
+# plantilla normalizada a Nyquist en dB
+frecs = np.array([0.0,         ws1,         wp1,   wp2,   ws2,         nyq_frec   ]) / nyq_frec
+gains = np.array([-atenuacion, -atenuacion, -ripple, -ripple, -atenuacion, -atenuacion])
+
+# convertimos a veces para las funciones de diseño
+gains = 10**(gains/20)
+```
+
+**b)** ¿Cómo obtuvo dichos valores? Describa el procedimiento para establecer los valores de la plantilla.
+
+**c)** Diseñe **al menos** dos filtros FIR y dos IIR para su comparación. Verifique que la respuesta en frecuencia responda a la plantilla de diseño.
+
+**Ayuda:** Para los filtros IIR adopte las aproximaciones de módulo de máxima planicidad, Chebyshev y Cauer. Para los FIR, utilice las metodologías de ventanas, cuadrados mínimos y Parks-Mc Clellan-Remez. Todos implementados en SciPy.Signal
+
+**d)** Evalúe el rendimiento de los filtros que haya diseñado:
+
+1. Verifique que filtra las señales interferentes.
+2. Verifique que es inocuo en las zonas donde no hay interferentes.
+
 """
 
-# %% [markdown]
-"""
-"""
 
 # %% Import and directives
 
@@ -15,17 +64,15 @@ import matplotlib.pyplot as plt
 import matplotlib.patches as ptch
 import matplotlib.gridspec as grd
 from matplotlib.widgets import CheckButtons
+import matplotlib.colors as mcolors
 
 import scipy.signal as sig
 import scipy.stats as sta
 import scipy.io as sio
 
 from collections import Counter
+import colorsys
 #!%matplotlib qt
-
-#%% [markdown]
-"""
-"""
 
 # %% General Defs 
 
@@ -37,6 +84,11 @@ def dB (x):
 
 #%% [markdown]
 """
+## Definiciones
+
+funciones que voy a usar mas adelante para graficar las transferencias, (Modulo y fase, retardo, polos y ceros) de forma interactiva
+
+
 """
 
 # %%
@@ -47,6 +99,13 @@ def toMatrix(rows, dtype=complex):
   for i, r in enumerate(rows):
     m[i, :len(r)] = r
   return m
+
+def toneGradient(n, color='tab:blue', lmin=0.25, lmax=0.85):
+  """n hex colors of the same tone as `color`, from light (lmax) to dark (lmin)."""
+  r, g, b = mcolors.to_rgb(color)            # accepts names, hex, tuples
+  h, l, s = colorsys.rgb_to_hls(r, g, b)
+  return [mcolors.to_hex(colorsys.hls_to_rgb(h, li, s))
+          for li in np.linspace(lmax, lmin, n)]
 
 def plotFilt(FF, XX, delay, z, p, labels, limits, plant, colors=[]):
   #################################
@@ -303,6 +362,13 @@ def plotFIR(firs, labels, fs, worN):
 
   return FF, XX, delay, z, p
 
+#%% [markdown]
+"""
+## ECG y plantilla
+
+Cargo el ecg a analizar y determino la frecuencia de corte de la plantilla en base al trabajo realizadop en la ts6
+
+"""
   
 #%%
 
@@ -320,7 +386,22 @@ N = len(ecg_one_lead)
 hb_1 = mat_struct['heartbeat_pattern1']
 hb_2 = mat_struct['heartbeat_pattern2']
 
+wp=[1, 35]
+ws=[0.4, 50]
+gpass=1
+gstop=40
+
+
 #%% [markdown]
+#%%
+"""
+## Cargo la funcion a analizar
+
+y diseño algunos filtros SOS y FIR de prueba.
+
+"""
+
+#%%
 
 colors=['red', 'blue', 'green', 'purple', 'orange', 'hotpink', 'teal']
 
@@ -331,14 +412,8 @@ IIR
 sos = {}
 filters=['butter', 'cheby1', 'cheby2', 'ellip']
 
-wp=[1, 35]
-ws=[0.4, 50]
-gpass=1
-gstop=40
-
 for i, filt in enumerate(filters):
   sos[filt] = sig.iirdesign(wp=wp, ws=ws, gpass=gpass, gstop=gstop, analog=False, ftype=filt, output='sos', fs=fs_ecg)
-
 
 """
 FIR
@@ -347,11 +422,10 @@ FIR
 firs = {}
 windows=['boxcar', 'hamming']
 
-taps = 2500
+taps = 2501
 
-delta_w = 0.5
-freq_win = [0., ws[0]+delta_w, wp[0], wp[1], wp[1]+1, fs_ecg/2]
-gain_win = [ 0,             0,     1,     1,       0,        0]
+freq_win = [0., ws[0], wp[0], wp[1], wp[1]+1, fs_ecg/2]
+gain_win = [ 0,     0,     1,     1,       0,        0]
 
 for i, win in enumerate(windows):
   firs[win] = sig.firwin2(taps, freq_win, gain_win, window=win, fs=fs_ecg)
@@ -370,15 +444,22 @@ plotFilt(FF=np.array(ffs+fff), XX=np.array(xxs+xxf), delay=np.array(ds+df), z=to
         plant=[wp, ws, gpass, gstop],
         colors=colors[1:])
 
-
 #%% [markdown]
 """
-Filtering
+
+Los filtros IIR tienen fase no lineal en la banda de paso mientras que los FIR no consiguen adaptarse a la plantilla.
+
+A continuacion realizo el filtrado de todos los filtros realizados
+
 """
+#%%
 
 ecg_filtered = {}
 for i, filt in enumerate(filters):
-  ecg_filtered[i] = sig.sosfiltfilt(sos[filt], ecg_one_lead)
+  ecg_filtered[i] = sig.sosfilt(sos[filt], ecg_one_lead)
+
+for i, win in enumerate(windows):
+  ecg_filtered[(i+len(filters))] = sig.lfilter(firs[win], 1, ecg_one_lead)
 
 tt = np.arange(len(ecg_one_lead)) * 1/fs_ecg
 
@@ -393,8 +474,8 @@ axEcg = fig.add_subplot(gs[0, 0])
 ## plot
 #################################
 axEcg.plot(tt, ecg_one_lead, color='red', label='none')
-for i, filt in enumerate(filters):
-  axEcg.plot(tt, ecg_filtered[i], color=colors[i+1], label=filters[i])
+for i, f in enumerate(filters+windows):
+  axEcg.plot(tt, ecg_filtered[i], color=colors[i+1], label=(filters+windows)[i])
 
 #################################
 ## labels, grid, title, legends
@@ -406,6 +487,8 @@ axEcg.grid(True, which='both', alpha=0.4)
 axEcg.grid(True, which='both', alpha=0.4)
 axEcg.grid(True, alpha=0.4) 
 
+axEcg.set_xlim(698, 702) #zoomeo una region de interes
+
 axEcg.set_title('Ecg con y sin filtrar')
 axEcg.legend(loc='lower right') 
 
@@ -414,6 +497,110 @@ axEcg.legend(loc='lower right')
 #################################
 plt.tight_layout()
 plt.show()
+
+
+
+#%% [markdown]
+"""
+puede notarse la forma en la que los filtros IIR deforman la señal por la fase no constante, junto con el retardo causado en los filtros FIR.
+Ambos problemas pueden solucionarse utilizando filtfilt, pero en un escenario de filtrado en tiempo real, la deformacion de fase de los filtros IIR es un problema.
+
+"""
+
+#%%
+
+ecg_filtered = {}
+for i, filt in enumerate(filters):
+  ecg_filtered[i] = sig.sosfiltfilt(sos[filt], ecg_one_lead)
+
+for i, win in enumerate(windows):
+  ecg_filtered[(i+len(filters))] = sig.filtfilt(firs[win], 1, ecg_one_lead)
+
+tt = np.arange(len(ecg_one_lead)) * 1/fs_ecg
+
+#################################
+## sublots and gridspec
+#################################
+fig = plt.figure(figsize=(15, 10))  
+gs = grd.GridSpec(1, 1, figure=fig) #, width_ratios=[2, 1])  
+axEcg = fig.add_subplot(gs[0, 0])
+
+#################################
+## plot
+#################################
+axEcg.plot(tt, ecg_one_lead, color='red', label='none')
+for i, f in enumerate(filters+windows):
+  axEcg.plot(tt, ecg_filtered[i], color=colors[i+1], label=(filters+windows)[i])
+
+#################################
+## labels, grid, title, legends
+#################################
+axEcg.set_ylabel('A')
+axEcg.set_xlabel('Tiempo [s]')
+
+axEcg.grid(True, which='both', alpha=0.4)
+axEcg.grid(True, which='both', alpha=0.4)
+axEcg.grid(True, alpha=0.4) 
+
+axEcg.set_xlim(698, 702) #zoomeo una region de interes
+
+axEcg.set_title('Ecg con y sin filtrar')
+axEcg.legend(loc='lower right') 
+
+#################################
+## show
+#################################
+plt.tight_layout()
+plt.show()
+
+
+#%% [markdown]
+"""
+
+## Mejorando el diseño de los filtros FIR
+
+"""
+
+#%%
+
+taps = np.arange(501, 5001, 500)
+
+firsb = {}
+firsh = {}
+
+freq_win = [0., ws[0]+0.2, wp[0]-0.2, wp[1], ws[1]+4, fs_ecg/2]
+gain_win = [ 0,         0,         1,     1,       0,        0]
+
+colorsb = toneGradient(len(taps), color='tab:blue', lmin=0.25, lmax=0.85)
+colorsh = toneGradient(len(taps), color='tab:red', lmin=0.25, lmax=0.85)
+
+labelsb = [f'boxcar, {t}taps' for t in taps]
+labelsh = [f'hamming, {t}taps' for t in taps]
+
+for i, tap in enumerate(taps):
+  firsb[tap] = sig.firwin2(tap, freq_win, gain_win, window='boxcar', fs=fs_ecg)
+
+for i, tap in enumerate(taps):
+  firsh[tap] = sig.firwin2(tap, freq_win, gain_win, window='hamming', fs=fs_ecg)
+  
+ffb, xxb, db, zb, pb = plotFIR(firs=firsb, labels=taps,
+                              fs=fs_ecg, worN=2**18)
+
+ffh, xxh, dh, zh, ph = plotFIR(firs=firsh, labels=taps,
+                              fs=fs_ecg, worN=2**18)
+
+#plotFir and plotSos return lists of arrays, plot Filt expects matrices
+plotFilt(FF=np.array(ffb+ffh), XX=np.array(xxb+xxh), delay=np.array(db+dh), z=toMatrix(zb+zh), p=toMatrix(pb+ph), 
+        labels=(labelsb+labelsh),
+        limits=[0.05, 80, -50, 10],
+        plant=[wp, ws, gpass, gstop],
+        colors=(colorsb+colorsh))
+
+
+#%% [markdown]
+"""
+Filtering
+"""
 
 #%% [markdown]
 
