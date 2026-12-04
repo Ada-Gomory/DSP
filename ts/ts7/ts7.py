@@ -401,7 +401,7 @@ y diseño algunos filtros SOS y FIR de prueba.
 
 #%%
 
-colors=['red', 'blue', 'green', 'purple', 'orange', 'hotpink', 'teal']
+colors=['red', 'blue', 'aquamarine', 'purple', 'orange', 'hotpink', 'teal', 'slategray']
 
 """
 IIR
@@ -649,6 +649,9 @@ fffdef, xxfdef, dfdef, zfdef, pfdef = plotFIR(firs=firsdef, labels=labelsfirs,
                               fs=fs_ecg, worN=2**18)
 
 #%%
+
+colors=['red', 'blue', 'chartreuse', 'purple', 'orange', 'hotpink', 'teal', 'slategray']
+
 plotFilt(FF=np.array(ffs+fffdef), XX=np.array(xxs+xxfdef), delay=np.array(ds+dfdef), z=toMatrix(zs+zfdef), p=toMatrix(ps+pfdef), 
         labels=(filters+labelsfirs),
         limits=[0.05, 80, -50, 10],
@@ -658,8 +661,75 @@ plotFilt(FF=np.array(ffs+fffdef), XX=np.array(xxs+xxfdef), delay=np.array(ds+dfd
 
 #%% [markdown]
 """
+## Uso de los filtros 
 
+Testeo los filtros con y sin filtfilt, para comparar el efecto de la fase. 
 """
+
+ecg_filtered = {}
+for i, filt in enumerate(filters):
+  ecg_filtered[i] = sig.sosfilt(sos[filt], ecg_one_lead)
+
+for i, fir in enumerate(labelsfirs):
+  ecg_filtered[(i+len(filters))] = sig.lfilter(firsdef[fir], 1, ecg_one_lead)
+
+tt_corr = [
+  0, #butter
+  0, #cheby1
+  0, #cheby2
+  0, #ellip
+  2.250, #boxcar
+  2.250, #hamming
+  1.250, #ls
+]
+
+ecg_filtfiltered = {}
+for i, filt in enumerate(filters):
+  ecg_filtfiltered[i] = sig.sosfilt(sos[filt], ecg_one_lead)
+
+for i, win in enumerate(labelsfirs):
+  ecg_filtfiltered[(i+len(filters))] = sig.lfilter(firsdef[fir], 1, ecg_one_lead)
+
+tt = np.arange(len(ecg_one_lead)) * 1/fs_ecg
+
+
+
+#%%
+#################################
+## sublots and gridspec
+#################################
+fig = plt.figure(figsize=(15, 10))  
+gs = grd.GridSpec(1, 1, figure=fig) #, width_ratios=[2, 1])  
+axEcg = fig.add_subplot(gs[0, 0])
+
+#################################
+## plot
+#################################
+axEcg.plot(tt, ecg_one_lead, color=colors[0], label='none')
+for i, f in enumerate(filters+labelsfirs):
+  axEcg.plot(tt-tt_corr[i], ecg_filtered[i], color=colors[i+1], label=f)
+
+#################################
+## labels, grid, title, legends
+#################################
+axEcg.set_ylabel('A')
+axEcg.set_xlabel('Tiempo [s]')
+
+axEcg.grid(True, which='both', alpha=0.4)
+axEcg.grid(True, which='both', alpha=0.4)
+axEcg.grid(True, alpha=0.4) 
+
+axEcg.set_xlim(4, 5.5) #zoomeo una region de interes
+
+axEcg.set_title('Ecg con y sin filtrar')
+axEcg.legend(loc='lower right') 
+
+#################################
+## show
+#################################
+plt.tight_layout()
+plt.show()
+
 
 #%% [markdown]
 
