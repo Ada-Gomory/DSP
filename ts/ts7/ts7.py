@@ -487,7 +487,7 @@ axEcg.grid(True, which='both', alpha=0.4)
 axEcg.grid(True, which='both', alpha=0.4)
 axEcg.grid(True, alpha=0.4) 
 
-axEcg.set_xlim(698, 702) #zoomeo una region de interes
+axEcg.set_xlim(4000, 5500) #zoomeo una region de interes
 
 axEcg.set_title('Ecg con y sin filtrar')
 axEcg.legend(loc='lower right') 
@@ -542,7 +542,7 @@ axEcg.grid(True, which='both', alpha=0.4)
 axEcg.grid(True, which='both', alpha=0.4)
 axEcg.grid(True, alpha=0.4) 
 
-axEcg.set_xlim(698, 702) #zoomeo una region de interes
+axEcg.set_xlim(4000, 5500) #zoomeo una region de interes
 
 axEcg.set_title('Ecg con y sin filtrar')
 axEcg.legend(loc='lower right') 
@@ -559,11 +559,13 @@ plt.show()
 
 ## Mejorando el diseño de los filtros FIR
 
+itero el siguiente bloque ajustando los deltas de frecuencia y probando varios valores de taps para cada set para intentar ajustar los firs
+
 """
 
 #%%
 
-taps = np.arange(501, 5001, 500)
+taps = np.arange(501, 5001, 1000)
 
 firsb = {}
 firsh = {}
@@ -595,6 +597,36 @@ plotFilt(FF=np.array(ffb+ffh), XX=np.array(xxb+xxh), delay=np.array(db+dh), z=to
         limits=[0.05, 80, -50, 10],
         plant=[wp, ws, gpass, gstop],
         colors=(colorsb+colorsh))
+
+#%% [markdown]
+"""
+Filtering
+"""
+
+#%%
+
+firs = {}
+firlabels=['boxcar', 'hamming']
+
+taps = 5001
+
+freq_win   = [0., ws[0], wp[0], wp[1],   ws[1], fs_ecg/2]
+gain_winls = [ 0,     0,     1,     1,       0,        0]
+gain_winr  = [ 0,            1,              0,         ]
+
+firs2 = {}
+
+firs2['least-squares'] = sig.firls(taps, freq_win, gain_winls, fs=fs_ecg)
+firs2['remez'] = sig.remez(taps, freq_win, gain_winr, fs=fs_ecg)
+  
+fff, xxf, df, zf, pf = plotFIR(firs=firs2, labels=('least-squares','remez'),
+                              fs=fs_ecg, worN=2**18)
+
+plotFilt(FF=np.array(fff), XX=np.array(xxf), delay=np.array(df), z=toMatrix(zf), p=toMatrix(pf), 
+        labels=('least-squares','remez'),
+        limits=[0.05, 80, -50, 10],
+        plant=[wp, ws, gpass, gstop],
+        colors=colors)
 
 
 #%% [markdown]
