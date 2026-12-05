@@ -1,4 +1,4 @@
-# %% [markdown]
+ # %% [markdown]
 """
 Usando el archivo ecg.mat que contiene un registro electrocardiográfico (ECG) registrado durante una prueba de esfuerzo, junto con una serie de variables descriptas a continuación. Diseñe y aplique los filtros digitales necesarios para mitigar las siguientes fuentes de contaminación:
 
@@ -485,7 +485,7 @@ axEcg.grid(True, which='both', alpha=0.4)
 axEcg.grid(True, which='both', alpha=0.4)
 axEcg.grid(True, alpha=0.4) 
 
-axEcg.set_xlim(4000, 5500) #zoomeo una region de interes
+axEcg.set_xlim(4.000, 5.500) #zoomeo una region de interes
 
 axEcg.set_title('Ecg con y sin filtrar')
 axEcg.legend(loc='lower right') 
@@ -540,7 +540,7 @@ axEcg.grid(True, which='both', alpha=0.4)
 axEcg.grid(True, which='both', alpha=0.4)
 axEcg.grid(True, alpha=0.4) 
 
-axEcg.set_xlim(4000, 5500) #zoomeo una region de interes
+axEcg.set_xlim(4.000, 5.500) #zoomeo una region de interes
 
 axEcg.set_title('Ecg con y sin filtrar')
 axEcg.legend(loc='lower right') 
@@ -693,36 +693,53 @@ for i, win in enumerate(labelsfirs):
 tt = np.arange(len(ecg_one_lead)) * 1/fs_ecg
 
 
-
 #%%
 #################################
 ## sublots and gridspec
 #################################
 fig = plt.figure(figsize=(15, 10))  
-gs = grd.GridSpec(1, 1, figure=fig) #, width_ratios=[2, 1])  
-axEcg = fig.add_subplot(gs[0, 0])
+gs = grd.GridSpec(2, 1, figure=fig) 
+axFil    = fig.add_subplot(gs[0, 0]) 
+axFilFil = fig.add_subplot(gs[0, 1])
 
 #################################
 ## plot
 #################################
-axEcg.plot(tt, ecg_one_lead, color=colors[0], label='none')
+axFil.plot(tt, ecg_one_lead, color=colors[0], label='none')
 for i, f in enumerate(filters+labelsfirs):
-  axEcg.plot(tt-tt_corr[i], ecg_filtered[i], color=colors[i+1], label=f)
+  axFil.plot(tt-tt_corr[i], ecg_filtered[i], color=colors[i+1], label=f)
+
+axFilFil.plot(tt, ecg_one_lead, color=colors[0], label='none')
+for i, f in enumerate(filters+labelsfirs):
+  axFilFil.plot(tt, ecg_filtfiltered[i], color=colors[i+1], label=f)
 
 #################################
 ## labels, grid, title, legends
 #################################
-axEcg.set_ylabel('A')
-axEcg.set_xlabel('Tiempo [s]')
+axFil.set_ylabel('A')
+axFil.set_xlabel('Tiempo [s]')
 
-axEcg.grid(True, which='both', alpha=0.4)
-axEcg.grid(True, which='both', alpha=0.4)
-axEcg.grid(True, alpha=0.4) 
+axFil.grid(True, which='both', alpha=0.4)
+axFil.grid(True, which='both', alpha=0.4)
+axFil.grid(True, alpha=0.4) 
 
-axEcg.set_xlim(4, 5.5) #zoomeo una region de interes
+axFil.set_xlim(4, 5.5) #zoomeo una region de interes
 
-axEcg.set_title('Ecg con y sin filtrar')
-axEcg.legend(loc='lower right') 
+axFil.set_title('Ecg con y sin filtrar, simulacion de tiempo real')
+axFil.legend(loc='lower right') 
+
+
+axFilFil.set_ylabel('A')
+axFilFil.set_xlabel('Tiempo [s]')
+
+axFilFil.grid(True, which='both', alpha=0.4)
+axFilFil.grid(True, which='both', alpha=0.4)
+axFilFil.grid(True, alpha=0.4) 
+
+axFilFil.set_xlim(4, 5.5) #zoomeo una region de interes
+
+axFilFil.set_title('Ecg con y sin filtrar, filtrado bidireccional')
+axFilFil.legend(loc='lower right') 
 
 #################################
 ## show
