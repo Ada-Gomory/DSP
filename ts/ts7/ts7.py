@@ -661,6 +661,7 @@ plotFilt(FF=np.array(ffs+fffdef), XX=np.array(xxs+xxfdef), delay=np.array(ds+dfd
 
 Testeo los filtros con y sin filtfilt, para comparar el efecto de la fase. 
 """
+#%%
 
 ecg_filtered = {}
 for i, filt in enumerate(filters):
@@ -677,6 +678,15 @@ for i, win in enumerate(labelsfirs):
   ecg_filtfiltered[(i+len(filters))] = sig.filtfilt(firsdef[fir], 1, ecg_one_lead)
 
 tt = np.arange(len(ecg_one_lead)) * 1/fs_ecg
+tt_corr = [
+  0, #butter
+  0, #cheby1
+  0, #cheby2
+  0, #ellip
+  2.250, #boxcar
+  2.250, #hamming
+  1.250, #ls
+]
 
 
 #%%
@@ -691,16 +701,6 @@ axFilFil = fig.add_subplot(gs[1, 0])
 #################################
 ## plot
 #################################
-
-tt_corr = [
-  0, #butter
-  0, #cheby1
-  0, #cheby2
-  0, #ellip
-  2.250, #boxcar
-  2.250, #hamming
-  1.250, #ls
-]
 
 axFil.plot(tt, ecg_one_lead, color=colors[0], label='none')
 for i, f in enumerate(filters+labelsfirs):
@@ -728,6 +728,13 @@ axFil.legend(loc='lower right')
 
 axFilFil.set_ylabel('A')
 axFilFil.set_xlabel('Tiempo [s]')
+
+
+axFilFil.set_ylabel('A')
+axFilFil.set_xlabel('Tiempo [s]')
+
+axFil.set_xlim(4.000, 5.500) #zoomeo una region de interes
+axFilFil.set_xlim(4.000, 5.500) #zoomeo una region de interes
 
 axFilFil.grid(True, which='both', alpha=0.4)
 axFilFil.grid(True, which='both', alpha=0.4)
