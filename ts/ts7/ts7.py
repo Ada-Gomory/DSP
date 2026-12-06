@@ -72,7 +72,6 @@ import scipy.io as sio
 
 from collections import Counter
 import colorsys
-#!%matplotlib qt
 
 # %% General Defs 
 
@@ -401,7 +400,7 @@ y diseño algunos filtros SOS y FIR de prueba.
 
 #%%
 
-colors=['red', 'blue', 'aquamarine', 'purple', 'orange', 'hotpink', 'teal', 'slategray']
+colors=['red', 'blue', 'chartreuse', 'purple', 'orange', 'hotpink', 'teal', 'slategray']
 
 """
 IIR
@@ -622,12 +621,6 @@ for i, tap in enumerate(taps):
 fff, xxf, df, zf, pf = plotFIR(firs=firsls, labels=taps,
                               fs=fs_ecg, worN=2**18)
 
-#%% [markdown]
-"""
-Finalmente, ensamblo todos los filtros diseñados
-
-"""
-
 #%%
 plotFilt(FF=np.array(fff), XX=np.array(xxf), delay=np.array(df), z=toMatrix(zf), p=toMatrix(pf), 
         labels=labelsls,
@@ -636,6 +629,11 @@ plotFilt(FF=np.array(fff), XX=np.array(xxf), delay=np.array(df), z=toMatrix(zf),
         colors=colors)
 
 
+#%% [markdown]
+"""
+Finalmente, ensamblo todos los filtros diseñados
+
+"""
 #%%
 
 firsdef = {}
@@ -649,8 +647,6 @@ fffdef, xxfdef, dfdef, zfdef, pfdef = plotFIR(firs=firsdef, labels=labelsfirs,
                               fs=fs_ecg, worN=2**18)
 
 #%%
-
-colors=['red', 'blue', 'chartreuse', 'purple', 'orange', 'hotpink', 'teal', 'slategray']
 
 plotFilt(FF=np.array(ffs+fffdef), XX=np.array(xxs+xxfdef), delay=np.array(ds+dfdef), z=toMatrix(zs+zfdef), p=toMatrix(ps+pfdef), 
         labels=(filters+labelsfirs),
@@ -673,22 +669,12 @@ for i, filt in enumerate(filters):
 for i, fir in enumerate(labelsfirs):
   ecg_filtered[(i+len(filters))] = sig.lfilter(firsdef[fir], 1, ecg_one_lead)
 
-tt_corr = [
-  0, #butter
-  0, #cheby1
-  0, #cheby2
-  0, #ellip
-  2.250, #boxcar
-  2.250, #hamming
-  1.250, #ls
-]
-
 ecg_filtfiltered = {}
 for i, filt in enumerate(filters):
-  ecg_filtfiltered[i] = sig.sosfilt(sos[filt], ecg_one_lead)
+  ecg_filtfiltered[i] = sig.sosfiltfilt(sos[filt], ecg_one_lead)
 
 for i, win in enumerate(labelsfirs):
-  ecg_filtfiltered[(i+len(filters))] = sig.lfilter(firsdef[fir], 1, ecg_one_lead)
+  ecg_filtfiltered[(i+len(filters))] = sig.filtfilt(firsdef[fir], 1, ecg_one_lead)
 
 tt = np.arange(len(ecg_one_lead)) * 1/fs_ecg
 
@@ -700,11 +686,22 @@ tt = np.arange(len(ecg_one_lead)) * 1/fs_ecg
 fig = plt.figure(figsize=(15, 10))  
 gs = grd.GridSpec(2, 1, figure=fig) 
 axFil    = fig.add_subplot(gs[0, 0]) 
-axFilFil = fig.add_subplot(gs[0, 1])
+axFilFil = fig.add_subplot(gs[1, 0])
 
 #################################
 ## plot
 #################################
+
+tt_corr = [
+  0, #butter
+  0, #cheby1
+  0, #cheby2
+  0, #ellip
+  2.250, #boxcar
+  2.250, #hamming
+  1.250, #ls
+]
+
 axFil.plot(tt, ecg_one_lead, color=colors[0], label='none')
 for i, f in enumerate(filters+labelsfirs):
   axFil.plot(tt-tt_corr[i], ecg_filtered[i], color=colors[i+1], label=f)
@@ -723,7 +720,7 @@ axFil.grid(True, which='both', alpha=0.4)
 axFil.grid(True, which='both', alpha=0.4)
 axFil.grid(True, alpha=0.4) 
 
-axFil.set_xlim(4, 5.5) #zoomeo una region de interes
+#axFil.set_xlim(4, 5.5) #zoomeo una region de interes
 
 axFil.set_title('Ecg con y sin filtrar, simulacion de tiempo real')
 axFil.legend(loc='lower right') 
@@ -736,7 +733,7 @@ axFilFil.grid(True, which='both', alpha=0.4)
 axFilFil.grid(True, which='both', alpha=0.4)
 axFilFil.grid(True, alpha=0.4) 
 
-axFilFil.set_xlim(4, 5.5) #zoomeo una region de interes
+#axFilFil.set_xlim(4, 5.5) #zoomeo una region de interes
 
 axFilFil.set_title('Ecg con y sin filtrar, filtrado bidireccional')
 axFilFil.legend(loc='lower right') 
@@ -747,11 +744,4 @@ axFilFil.legend(loc='lower right')
 plt.tight_layout()
 plt.show()
 
-
-#%% [markdown]
-
-"""
-
-"""
-
-# %%
+#%%
