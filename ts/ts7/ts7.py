@@ -740,8 +740,6 @@ axFilFil.grid(True, which='both', alpha=0.4)
 axFilFil.grid(True, which='both', alpha=0.4)
 axFilFil.grid(True, alpha=0.4) 
 
-#axFilFil.set_xlim(4, 5.5) #zoomeo una region de interes
-
 axFilFil.set_title('Ecg con y sin filtrar, filtrado bidireccional')
 axFilFil.legend(loc='lower right') 
 
