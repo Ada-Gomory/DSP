@@ -65,6 +65,7 @@ import matplotlib.patches as ptch
 import matplotlib.gridspec as grd
 from matplotlib.widgets import CheckButtons
 import matplotlib.colors as mcolors
+#!%matplotlib qt
 
 import scipy.signal as sig
 import scipy.stats as sta
@@ -690,58 +691,63 @@ tt_corr = [
 
 
 #%%
+from matplotlib.widgets import CheckButtons
+
 #################################
 ## sublots and gridspec
 #################################
-fig = plt.figure(figsize=(15, 10))  
-gs = grd.GridSpec(2, 1, figure=fig) 
-axFil    = fig.add_subplot(gs[0, 0]) 
-axFilFil = fig.add_subplot(gs[1, 0])
+fig = plt.figure(figsize=(15, 10))
+gs = grd.GridSpec(2, 2, figure=fig, width_ratios=[5, 1])
+axFil    = fig.add_subplot(gs[0, 0])
+axFilFil = fig.add_subplot(gs[1, 0], sharex=axFil)
+axChk    = fig.add_subplot(gs[:, 1])      # checkboxes replace the legends
 
 #################################
 ## plot
 #################################
+names = ['none'] + filters + labelsfirs
+artists = [[] for _ in names]             # artists[j] = lines of signal j on both subplots
 
-axFil.plot(tt, ecg_one_lead, color=colors[0], label='none')
-for i, f in enumerate(filters+labelsfirs):
-  axFil.plot(tt-tt_corr[i], ecg_filtered[i], color=colors[i+1], label=f)
+artists[0] += axFil.plot(tt, ecg_one_lead, color=colors[0])
+artists[0] += axFilFil.plot(tt, ecg_one_lead, color=colors[0])
 
-axFilFil.plot(tt, ecg_one_lead, color=colors[0], label='none')
-for i, f in enumerate(filters+labelsfirs):
-  axFilFil.plot(tt, ecg_filtfiltered[i], color=colors[i+1], label=f)
+for i, f in enumerate(filters + labelsfirs):
+  artists[i+1] += axFil.plot(tt - tt_corr[i], ecg_filtered[i], color=colors[i+1])
+  artists[i+1] += axFilFil.plot(tt, ecg_filtfiltered[i], color=colors[i+1])
 
 #################################
-## labels, grid, title, legends
+## labels, grid, title
 #################################
 axFil.set_ylabel('A')
 axFil.set_xlabel('Tiempo [s]')
-
-axFil.grid(True, which='both', alpha=0.4)
-axFil.grid(True, which='both', alpha=0.4)
-axFil.grid(True, alpha=0.4) 
-
-#axFil.set_xlim(4, 5.5) #zoomeo una region de interes
-
 axFil.set_title('Ecg con y sin filtrar, simulacion de tiempo real')
-axFil.legend(loc='lower right') 
-
-
-axFilFil.set_ylabel('A')
-axFilFil.set_xlabel('Tiempo [s]')
-
+axFil.grid(True, which='both', alpha=0.4)
 
 axFilFil.set_ylabel('A')
 axFilFil.set_xlabel('Tiempo [s]')
-
-axFil.set_xlim(4.000, 5.500) #zoomeo una region de interes
-axFilFil.set_xlim(4.000, 5.500) #zoomeo una region de interes
-
-axFilFil.grid(True, which='both', alpha=0.4)
-axFilFil.grid(True, which='both', alpha=0.4)
-axFilFil.grid(True, alpha=0.4) 
-
 axFilFil.set_title('Ecg con y sin filtrar, filtrado bidireccional')
-axFilFil.legend(loc='lower right') 
+axFilFil.grid(True, which='both', alpha=0.4)
+
+axFil.set_xlim(4.000, 5.500)              # zoom on a region of interest (shared with axFilFil)
+
+#################################
+## checkboxes
+#################################
+axChk.set_title('Signal')
+chk = CheckButtons(axChk, names, [True] * len(names),
+                   check_props={'facecolor': colors[:len(names)]},
+                   frame_props={'edgecolor': colors[:len(names)]})
+for txt, c in zip(chk.labels, colors):
+  txt.set_color(c)
+
+def toggle(label):
+  j = names.index(label)
+  for art in artists[j]:
+    art.set_visible(not art.get_visible())
+  fig.canvas.draw_idle()
+
+chk.on_clicked(toggle)
+fig._chk = chk                            # keep a reference so the widget keeps responding
 
 #################################
 ## show
