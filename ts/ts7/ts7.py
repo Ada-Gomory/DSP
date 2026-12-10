@@ -691,7 +691,6 @@ tt_corr = [
 
 
 #%%
-from matplotlib.widgets import CheckButtons
 
 #################################
 ## sublots and gridspec
@@ -755,4 +754,13 @@ fig._chk = chk                            # keep a reference so the widget keeps
 plt.tight_layout()
 plt.show()
 
-#%%
+#%% [Markdown]
+"""
+
+En los filtrados bidireccionales podemos ver que todos los filtros tienen perfomances comparables, todos eliminan la linea de base y perturbaciones de mayor frecuencia. con Cheb1 y ellip tienen una sobreatenuacion, y generan una pequeña perturbacion despues del pico R. Esto tiene sentido, ya que estos dos son los filtros que tienen mayor ripple en la banda de paso, mietras que el resto se ajustarian a una plantilla con un gain de paso mas exigente que el utilizado
+
+Viendo ahora los filtrados unidireccionales, los filtros iir resultan mucho peores. De estos el peor es el butter, donde la distorcion es maxima, invirtiendo el pico, ensanchandolo, y moviendo parte de la potencia al segmento st. El filtro cheby1 es el segundo peor, seguido del resto de los filtros iir. Se nota que dentro de estos filtros mayor desenvolvimiento de fase en la banda de paso. Los filtros FIR resultan menos distorsivos, a costa de un orden muchisimo mas elevado, requiriendo mayor overhead de procesamiento. De los filtros FIR, el filtro diseñado por el metodo de minimos cuadrados presenta un muy pequeña en el segmenteo ST, la cual no es observable en los otros filtros FIR. Este efecto es muy menor, y a cambio este filtro tiene casi la mitad de ceros, por lo tanto aproximadamente la mitad de latencia y requerimiento de memoria, este efecto podria ser aceptable. Ese efecto de ringing puede deberse a que en la banda de transicion el filtro l-s tiene picos de delay donde la atenuacion no es sufientemente fuerte como para que su efecto completamente despreciable
+
+
+
+"""
